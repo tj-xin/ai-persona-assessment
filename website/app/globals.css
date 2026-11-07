@@ -1,18 +1,19 @@
 :root {
   color-scheme: dark;
-  --base: #0d1423;
-  --surface: #151f33;
-  --line: #41516c;
+  --base: #090515;
+  --header-height: 4.125rem;
+  --surface: #181025;
+  --line: #503d66;
   --text: #f4f6fd;
-  --muted: #bac6de;
-  --accent: #a5eeff;
+  --muted: #cec4dc;
+  --accent: #d5beff;
   --agree: #85e4b3;
   --disagree: #ccafff;
   scrollbar-color: var(--line) var(--base);
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--base); color: var(--text); font: 1rem/1.7 system-ui, "Microsoft YaHei", sans-serif; }
-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem max(1rem, calc((100% - 68rem) / 2)); border-bottom: 1px solid var(--line); }
+header { min-height: var(--header-height); display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem max(1rem, calc((100% - 68rem) / 2)); border-bottom: 1px solid var(--line); }
 header a { font-size: 1.2rem; text-decoration: none; }
 header strong { color: var(--accent); }
 header span { color: var(--muted); font-size: .82rem; }

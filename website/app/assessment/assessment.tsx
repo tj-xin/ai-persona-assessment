@@ -5,9 +5,11 @@ import Link from 'next/link';
 import bank from '../../data/questionnaire.json';
 import styles from '../site.module.css';
 
-type Answer = number | null | string;
+const scores = [5, 4, 3, 2, 1] as const;
+const situationKeys = ['A', 'B', 'C', 'D'] as const;
+type Answer = (typeof scores)[number] | (typeof situationKeys)[number];
 const questions = bank.questions;
-const scale = bank.scale.map((label, index) => ({ label, value: 5 - index }));
+const scale = scores.map((value, index) => ({ label: bank.scale[index], value }));
 
 export default function Assessment() {
   const [consent, setConsent] = useState(false);
@@ -32,16 +34,21 @@ export default function Assessment() {
   function next() {
     if (!answered) return;
     if (index < questions.length - 1) setIndex(index + 1);
-    else if (count === questions.length) setStep('review');
+    else if (questions.every(({ id }) => Object.hasOwn(answers, id))) setStep('review');
   }
 
   if (step === 'consent') {
     return (
-      <main className={styles.panel}>
+      <main className={`${styles.panel} ${styles.consentPanel}`}>
         <p className={styles.kicker}>参与前请阅读</p>
         <h1 ref={heading} tabIndex={-1}>研究说明与知情同意</h1>
-        <p>本研究面向在校大学生，旨在了解生成式 AI 使用倾向与情境判断表现，并检验问卷的测量质量。</p>
-        <p>正式施测计划收集 29 道题的答案，用于研究分析，原则上无需提供姓名、学号或手机号。参与自愿，作答期间可随时关闭页面退出。</p>
+        <section className={styles.consentSection}>
+          <h2>研究目的</h2>
+          <p>本研究面向在校大学生，旨在了解生成式 AI 使用倾向与情境判断表现，并检验问卷的测量质量。</p>
+          <h2>作答与参与</h2>
+          <p>正式施测计划收集 29 道题的答案，用于研究分析，原则上无需提供姓名、学号或手机号。参与自愿，作答期间可随时关闭页面退出。</p>
+          <p>{bank.completionInstruction}</p>
+        </section>
         <p className={styles.notice}>当前是本地预览。答案只在本次页面中暂存，刷新或离开后清除。正式施测的研究联系信息和数据使用说明将在上线前确认。</p>
         <label className={styles.consent}>
           <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
@@ -56,15 +63,11 @@ export default function Assessment() {
   }
 
   if (step === 'review') {
-    const incompleteDimension = [0, 8, 16].some((start) =>
-      questions.slice(start, start + 8).filter(({ id }) => typeof answers[id] === 'number').length < 7,
-    );
     return (
       <main className={styles.panel}>
         <p className={styles.kicker}>本地预览</p>
         <h1 ref={heading} tabIndex={-1}>已完成 29 道题</h1>
         <p>你可以返回检查答案。本次试答仅保留在当前页面中。</p>
-        {incompleteDimension && <p className={styles.notice}>至少有一组量表的有效作答少于 7 题，正式测评时无法生成完整画像。你可以返回检查，并按实际情况保留“不适用”。</p>}
         <nav className={styles.actions} aria-label="完成选项">
           <button className={styles.secondary} onClick={() => setStep('questions')}>返回检查</button>
           <Link className={styles.primary} href="/">结束试答</Link>
@@ -88,21 +91,17 @@ export default function Assessment() {
         <div className={isScale ? styles.scale : styles.options}>
           {isScale ? scale.map(({ label, value }) => (
             <label className={styles.scaleChoice} key={value} data-value={value}>
-              <input type="radio" name={question.id} checked={answers[question.id] === value} onChange={() => select(value)} />
+              <input type="radio" name={question.id} value={value} checked={answers[question.id] === value} onChange={() => select(value)} />
               <span className={styles.circle} aria-hidden="true" />
               <span>{label}</span>
             </label>
-          )) : question.options.map(({ key, text }) => (
+          )) : question.options.map(({ key, text }, optionIndex) => (
             <label className={styles.option} key={key}>
-              <input type="radio" name={question.id} checked={answers[question.id] === key} onChange={() => select(key)} />
+              <input type="radio" name={question.id} value={key} checked={answers[question.id] === key} onChange={() => select(situationKeys[optionIndex])} />
               <span><strong>{key}.</strong> {text}</span>
             </label>
           ))}
         </div>
-        {isScale && <label className={styles.notApplicable}>
-          <input type="radio" name={question.id} checked={answers[question.id] === null} onChange={() => select(null)} />
-          <span>不适用 <small>· 没有相应经历或无法判断</small></span>
-        </label>}
       </fieldset>
       <nav className={styles.actions} aria-label="题目导航">
         {index === 0 ? <button className={styles.secondary} onClick={() => setStep('consent')}>研究说明</button> :

@@ -1,19 +1,17 @@
 import Link from 'next/link';
+import PersonaParticles from './persona-particles';
 import styles from './site.module.css';
 
 export default function Home() {
   return (
     <main className={styles.hero}>
-      <section>
-        <p className={styles.kicker}>大学生生成式 AI 使用研究</p>
-        <h1>你如何与 AI<br />一起思考？</h1>
-        <p>从协作、信息核验到使用边界，回顾你使用生成式 AI 的方式，并在五个实际情境中作出选择。</p>
-        <Link className={styles.primary} href="/assessment">阅读研究说明 →</Link>
+      <PersonaParticles />
+      <section className={styles.heroCopy}>
+        <p className={styles.kicker}>探索你的 AI 使用风格</p>
+        <h1><b>你如何与 AI</b> <span>一起思考？</span></h1>
+        <p className={styles.lede}>通过 29 道题，回顾你如何与生成式 AI 协作、核验信息，并在不同情境中作出判断。</p>
+        <Link className={styles.primary} href="/assessment">开启测评 <span aria-hidden="true">↗</span></Link>
       </section>
-      <div className={styles.instrument}>
-        <div className={styles.orbit} aria-hidden="true"><i /><i /><i /><b /></div>
-        <p>29 道题 <span>24 道使用倾向 · 5 道情境判断</span></p>
-      </div>
     </main>
   );
 }

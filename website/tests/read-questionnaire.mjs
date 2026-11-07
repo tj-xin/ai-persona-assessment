@@ -20,5 +20,6 @@ export function readQuestionnaire() {
     });
     questions.push({ id, kind: 'situation', title, stem: paragraphs, options });
   }
-  return { version: 'V1.2', scale, scaleInstruction, situationInstruction, questions };
+  const completionInstruction = scaleSection.match(/^正式完整答卷须完成全部29道题。.+$/m)[0];
+  return { version: 'V1.2', completionInstruction, scale, scaleInstruction, situationInstruction, questions };
 }

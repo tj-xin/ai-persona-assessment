@@ -14,4 +14,6 @@ test('public bank matches frozen V1.2 text and excludes the answer key', () => {
     assert.equal(question.options.map(({ key }) => key).join(''), 'ABCD');
   }
   assert.equal(bank.scale.length, 5);
+  assert.match(bank.completionInstruction, /完成全部29道题/);
+  assert.doesNotMatch(JSON.stringify(bank), /不适用/);
 });
