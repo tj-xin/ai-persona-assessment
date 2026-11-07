@@ -1,0 +1,22 @@
+# Research data
+data/*
+!data/.gitkeep
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Website
+node_modules/
+dist/
+.next/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# System
+.DS_Store
+Thumbs.db
