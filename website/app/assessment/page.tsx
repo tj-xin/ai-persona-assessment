@@ -1,11 +1,12 @@
 import Assessment from './assessment';
 import Link from 'next/link';
 import styles from '../site.module.css';
+import { localSubmissionsEnabled } from '../../server/database';
 
 export const metadata = { title: '研究说明与作答 · AI Persona' };
 
 export default function AssessmentPage() {
-  if (process.env.NODE_ENV === 'development') return <Assessment />;
+  if (process.env.NODE_ENV === 'development') return <Assessment saveLocally={localSubmissionsEnabled()} />;
 
   return (
     <main className={`${styles.panel} ${styles.consentPanel}`}>

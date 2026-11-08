@@ -1,0 +1,87 @@
+.report {
+  width: min(100% - 2rem, 69rem);
+  margin: auto;
+  padding: clamp(1rem, 5vw, 4rem) 0 2rem;
+}
+.hero, .share {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, .82fr);
+  gap: clamp(1.25rem, 6vw, 4rem);
+  align-items: center;
+}
+.hero {
+  min-height: 24rem;
+  padding: clamp(1.35rem, 5vw, 4rem);
+  border-radius: 1.5rem;
+  border: 1px solid var(--line);
+  background: radial-gradient(ellipse at 87% 47%, color-mix(in srgb, var(--report-secondary) 22%, transparent), transparent 60%), var(--surface);
+}
+.hero h1 { font-size: clamp(2.45rem, 7vw, 5.4rem); margin: .45rem 0; letter-spacing: -.045em; }
+.index { color: var(--report-accent); font-size: .82rem; font-weight: 750; letter-spacing: .1em; }
+.code, .cardCode {
+  font: 750 clamp(2rem, 5vw, 4.2rem)/1.05 ui-monospace, monospace;
+  letter-spacing: .16em;
+  color: var(--report-accent);
+  margin-bottom: 1rem;
+}
+.subtitle { color: var(--text); font-size: clamp(1rem, 2vw, 1.26rem); }
+.status { font-size: .82rem; margin-bottom: 0; }
+.artwork {
+  perspective: 680px;
+  width: min(100%, 23rem);
+  margin-inline: auto;
+  color: var(--report-accent);
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--report-secondary) 23%, transparent), transparent 67%);
+}
+.shape {
+  width: 100%;
+  display: block;
+  filter: drop-shadow(0 0 9px var(--report-secondary));
+  transform: rotateY(-17deg) rotateX(12deg);
+}
+.shape polygon { fill: color-mix(in srgb, currentColor 8%, transparent); stroke: currentColor; stroke-width: 1.2; }
+.shape polygon:nth-child(even) { stroke: var(--report-secondary); }
+.chapters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1rem 0; }
+.chapter, .quote, .share {
+  padding: clamp(1.25rem, 4vw, 2.7rem);
+  border: 1px solid var(--line);
+  border-radius: 1.2rem;
+  background: var(--surface);
+}
+.chapter:nth-child(3) { grid-column: 1 / -1; }
+.chapter > p:last-child, .quote blockquote { margin-bottom: 0; }
+.chapter h2, .quote h2, .share h2 { line-height: 1.4; font-size: clamp(1.3rem, 2.6vw, 1.85rem); }
+.axes { display: grid; gap: 1.1rem; list-style: none; margin: 0; padding: 0 .35rem; }
+.axes li { min-width: 0; }
+.axes strong { font-size: .92rem; }
+.track { height: 4px; margin: .65rem 0 .45rem; position: relative; border-radius: 3px; background: var(--line); }
+.center, .fill, .marker { position: absolute; display: block; }
+.center { left: 50%; top: -3px; width: 1px; height: 10px; background: var(--muted); }
+.fill { left: var(--axis-start); width: var(--axis-length); height: 100%; border-radius: 4px; background: var(--axis-color); transform-origin: var(--axis-origin); }
+.marker { left: var(--axis-position); width: 9px; height: 9px; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; background: var(--axis-color); box-shadow: 0 0 9px var(--axis-color); }
+.axisLabels { display: flex; justify-content: space-between; gap: .5rem; font-size: .76rem; color: var(--muted); }
+.axisLabels span:last-child { text-align: right; }
+.quote { border-inline-start: 3px solid var(--report-accent); }
+.quote blockquote, .card blockquote { margin-inline: 0; color: var(--text); }
+.quote blockquote { font-size: clamp(1.1rem, 2.8vw, 1.75rem); }
+.share { margin-top: 1rem; }
+.download { min-height: 44px; padding: .55rem 1.25rem; border-radius: .6rem; border: 1px solid var(--report-accent); color: var(--base); background: var(--report-accent); font-weight: 750; }
+.download:hover { filter: brightness(1.1); }
+.shareStatus { min-height: 1.7em; margin: .5rem 0 0; font-size: .87rem; }
+.card { min-width: 0; margin: 0; padding: clamp(1rem, 3vw, 2rem); border: 1px solid var(--report-secondary); border-radius: 1rem; background: linear-gradient(150deg, #261539, var(--base)); }
+.card figcaption { font-size: clamp(1.55rem, 3vw, 2.4rem); font-weight: 750; }
+.card blockquote { margin-top: 1.3rem; font-size: .92rem; }
+.footer { margin-top: 1.35rem; font-size: .9rem; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) {
+  .shape { animation: reveal 1.5s ease-out both; }
+  .fill { animation: extend .7s var(--axis-delay) ease-out both; }
+  .marker { animation: slide .7s var(--axis-delay) ease-out both; }
+}
+@keyframes reveal { from { opacity: .45; transform: rotateY(24deg) rotateX(24deg); } }
+@keyframes extend { from { transform: scaleX(0); } }
+@keyframes slide { from { left: 50%; } }
+@media (max-width: 44rem) {
+  .hero, .share, .chapters { grid-template-columns: minmax(0, 1fr); }
+  .artwork { max-width: 12rem; }
+}

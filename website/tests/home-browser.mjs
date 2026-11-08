@@ -58,14 +58,15 @@ try {
     } else {
       assert.equal(await stage.locator('canvas:visible').count(), 0);
     }
+    const header = page.getByRole('banner');
+    assert.equal((await header.innerText()).trim(), 'AI Persona');
     await page.getByRole('link', { name: '开启测评' }).click();
     await page.getByRole('heading', { name: '研究说明与知情同意' }).waitFor();
+    assert.equal((await header.innerText()).trim(), 'AI Persona');
     if (production) {
       assert.doesNotMatch(await page.locator('body').innerText(), /本地预览|测试版|V1\.2/);
       assert.equal(await page.getByRole('button', { name: '开始作答' }).count(), 0);
       await page.getByText(/测评暂未开放参与/).waitFor();
-    } else {
-      await page.getByText('本地预览 · V1.2', { exact: true }).waitFor();
     }
     assert.deepEqual(errors, []);
     await page.close();

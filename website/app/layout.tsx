@@ -15,7 +15,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <header>
           <Link href="/">AI <strong>Persona</strong></Link>
-          {process.env.NODE_ENV === 'development' && <span>本地预览 · V1.2</span>}
         </header>
         {children}
       </body>

@@ -16,7 +16,6 @@ body { margin: 0; background: var(--base); color: var(--text); font: 1rem/1.7 sy
 header { min-height: var(--header-height); display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem max(1rem, calc((100% - 68rem) / 2)); border-bottom: 1px solid var(--line); }
 header a { font-size: 1.2rem; text-decoration: none; }
 header strong { color: var(--accent); }
-header span { color: var(--muted); font-size: .82rem; }
 a { color: inherit; }
 button { font: inherit; cursor: pointer; }
 button:disabled { cursor: default; opacity: .55; }

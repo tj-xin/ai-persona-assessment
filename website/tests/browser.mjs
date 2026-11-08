@@ -50,7 +50,34 @@ try {
   await page.getByRole('button', { name: '返回检查' }).click();
   assert.equal(await page.getByRole('radio').first().isChecked(), true);
   await page.getByRole('button', { name: '查看试答状态' }).click();
-  await page.getByRole('link', { name: '结束试答' }).click();
+  const save = page.getByRole('button', { name: '提交模拟答卷' });
+  if (await save.count()) {
+    const keys = [];
+    await page.route('**/api/submissions', async (route) => {
+      const submitted = route.request().postDataJSON();
+      keys.push(submitted.submissionKey);
+      assert.equal(Object.keys(submitted.answers).length, 29);
+      await route.fulfill({ status: 503, json: { error: '答卷暂未确认保存。请保留当前页面并重试。' } });
+    });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await save.click();
+      await page.getByRole('alert').getByText(/暂未确认保存/).waitFor();
+      assert.match(page.url(), /\/assessment$/);
+    }
+    assert.equal(keys.length, 2);
+    assert.equal(keys[0], keys[1]);
+    if (process.argv.includes('--persist')) {
+      await page.unroute('**/api/submissions');
+      await save.click();
+      await page.getByText('本地模拟答卷已保存').waitFor();
+      await page.getByRole('heading', { name: '理性掌舵者' }).waitFor();
+      await page.getByRole('link', { name: '返回首页' }).click();
+    } else {
+      await page.getByRole('link', { name: 'AI Persona' }).click();
+    }
+  } else {
+    await page.getByRole('link', { name: '结束试答' }).click();
+  }
   await page.getByRole('link', { name: '开启测评' }).waitFor();
   await page.goto(base + '/assessment');
   assert.equal(await start.isDisabled(), true);

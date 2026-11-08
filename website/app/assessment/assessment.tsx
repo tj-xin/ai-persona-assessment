@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import bank from '../../data/questionnaire.json';
 import styles from '../site.module.css';
 
@@ -11,12 +12,17 @@ type Answer = (typeof scores)[number] | (typeof situationKeys)[number];
 const questions = bank.questions;
 const scale = scores.map((value, index) => ({ label: bank.scale[index], value }));
 
-export default function Assessment() {
+export default function Assessment({ saveLocally }: { saveLocally: boolean }) {
+  const router = useRouter();
   const [consent, setConsent] = useState(false);
   const [step, setStep] = useState<'consent' | 'questions' | 'review'>('consent');
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Partial<Record<string, Answer>>>({});
   const heading = useRef<HTMLHeadingElement>(null);
+  const submissionKey = useRef<string | null>(null);
+  const inFlight = useRef(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const question = questions[index];
   const isScale = question.kind === 'scale';
   const answered = Object.hasOwn(answers, question.id);
@@ -28,7 +34,34 @@ export default function Assessment() {
   }, [step, index]);
 
   function select(value: Answer) {
+    if (answers[question.id] !== value) submissionKey.current = null;
     setAnswers((current) => ({ ...current, [question.id]: value }));
+  }
+
+  async function submit() {
+    if (inFlight.current || !consent || !questions.every(({ id }) => Object.hasOwn(answers, id))) return;
+    inFlight.current = true;
+    setSaving(true);
+    setSaveError('');
+    try {
+      submissionKey.current ??= crypto.randomUUID();
+      const response = await fetch('/api/submissions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ submissionKey: submissionKey.current, answers }),
+      });
+      const payload = await response.json();
+      if (!response.ok || payload.saved !== true) {
+        setSaveError(typeof payload.error === 'string' ? payload.error : '答卷暂未确认保存，请重试。');
+        return;
+      }
+      router.push('/assessment/result');
+    } catch {
+      setSaveError('答卷暂未确认保存。请保留当前页面并重试。');
+    } finally {
+      inFlight.current = false;
+      setSaving(false);
+    }
   }
 
   function next() {
@@ -49,7 +82,9 @@ export default function Assessment() {
           <p>正式施测计划收集 29 道题的答案，用于研究分析，原则上无需提供姓名、学号或手机号。参与自愿，作答期间可随时关闭页面退出。</p>
           <p>{bank.completionInstruction}</p>
         </section>
-        <p className={styles.notice}>当前是本地预览。答案只在本次页面中暂存，刷新或离开后清除。正式施测的研究联系信息和数据使用说明将在上线前确认。</p>
+        <p className={styles.notice}>{saveLocally
+          ? '本地数据库验证仅使用模拟答案。提交后会保存到本地数据库，并标记为测试数据。'
+          : '当前是本地预览。答案只在本次页面中暂存，刷新或离开后清除。正式施测的研究联系信息和数据使用说明将在上线前确认。'}</p>
         <label className={styles.consent}>
           <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
           我已阅读上述说明，自愿开始试答。
@@ -65,12 +100,14 @@ export default function Assessment() {
   if (step === 'review') {
     return (
       <main className={styles.panel}>
-        <p className={styles.kicker}>本地预览</p>
         <h1 ref={heading} tabIndex={-1}>已完成 29 道题</h1>
-        <p>你可以返回检查答案。本次试答仅保留在当前页面中。</p>
+        <p>{saveLocally ? '你可以返回检查答案，或将模拟答卷保存到本地数据库。' : '你可以返回检查答案。本次试答仅保留在当前页面中。'}</p>
+        {saveError && <p className={styles.notice} role="alert">{saveError}</p>}
         <nav className={styles.actions} aria-label="完成选项">
-          <button className={styles.secondary} onClick={() => setStep('questions')}>返回检查</button>
-          <Link className={styles.primary} href="/">结束试答</Link>
+          <button className={styles.secondary} disabled={saving} onClick={() => setStep('questions')}>返回检查</button>
+          {saveLocally
+            ? <button className={styles.primary} disabled={saving} onClick={submit}>{saving ? '正在保存…' : '提交模拟答卷'}</button>
+            : <Link className={styles.primary} href="/">结束试答</Link>}
         </nav>
       </main>
     );
