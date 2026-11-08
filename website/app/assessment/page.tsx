@@ -1,12 +1,15 @@
 import Assessment from './assessment';
 import Link from 'next/link';
 import styles from '../site.module.css';
-import { localSubmissionsEnabled } from '../../server/database';
+import { collectionMode } from '../../server/collection';
 
 export const metadata = { title: '研究说明与作答 · AI Persona' };
+export const dynamic = 'force-dynamic';
 
 export default function AssessmentPage() {
-  if (process.env.NODE_ENV === 'development') return <Assessment saveLocally={localSubmissionsEnabled()} />;
+  const mode = collectionMode();
+  if (mode?.source === 'research') return <Assessment consentVersion={mode.consentVersion} researchConsent={mode.consent} />;
+  if (process.env.NODE_ENV === 'development') return <Assessment consentVersion={mode?.consentVersion} />;
 
   return (
     <main className={`${styles.panel} ${styles.consentPanel}`}>

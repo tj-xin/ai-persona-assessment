@@ -2,8 +2,10 @@ import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
-import { database, localSubmissionsEnabled } from '../../../server/database';
-import { resultCookie, uuidPattern } from '../../../server/submissions';
+import { database } from '../../../server/database';
+import { collectionMode } from '../../../server/collection';
+import { readResultToken, resultKey } from '../../../server/result-token';
+import { resultCookie } from '../../../server/submissions';
 import { personaContent, type PersonaReport } from './persona-content';
 import { buildAxes } from './axes';
 import AxisList from './axis-list';
@@ -11,6 +13,7 @@ import ShareCard from './share-card';
 import styles from './result.module.css';
 
 export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 export const metadata = { title: '你的 AI Persona 报告' };
 
 function publicSiteUrl() {
@@ -50,11 +53,13 @@ function Chapter({ number, title, children }: { number: string; title: string; c
 }
 
 export default async function ResultPage() {
-  if (!localSubmissionsEnabled()) notFound();
-  const id = (await cookies()).get(resultCookie)?.value;
-  if (!id || !uuidPattern.test(id)) notFound();
-  const { rows: [row] } = await database().query<{ persona_code: string; d1: string; d2: string; d3: string }>(
-    "SELECT persona_code, d1, d2, d3 FROM submissions WHERE id = $1 AND data_source = 'local_test'", [id],
+  const mode = collectionMode();
+  const token = (await cookies()).get(resultCookie)?.value;
+  if (!mode || !token) notFound();
+  const id = readResultToken(token, mode.source, resultKey(mode.source));
+  if (!id) notFound();
+  const { rows: [row] } = await database(mode.source).query<{ persona_code: string; d1: string; d2: string; d3: string }>(
+    'SELECT persona_code, d1, d2, d3 FROM submissions WHERE id = $1 AND data_source = $2', [id, mode.source],
   );
   if (!row || !Object.hasOwn(personaContent, row.persona_code)) notFound();
   const report = personaContent[row.persona_code as keyof typeof personaContent];
@@ -69,7 +74,7 @@ export default async function ResultPage() {
           <h1 id="persona-name">{report.name}</h1>
           <p className={styles.code}>{report.code}</p>
           <p className={styles.subtitle}>{report.subtitle}</p>
-          <p className={styles.status}>本地模拟答卷已保存</p>
+          <p className={styles.status}>{mode.source === 'research' ? '答卷已保存' : '本地模拟答卷已保存'}</p>
         </div>
         <Artwork visual={report.visual} />
       </section>

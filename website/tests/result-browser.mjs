@@ -30,7 +30,19 @@ try {
       'Q' + String(index + 1).padStart(2, '0'),
       index < 24 ? dimensions[Math.floor(index / 8)] : 'A',
     ]));
-    const save = await context.request.post(new URL('/api/submissions', base).href, { data: { submissionKey: key, answers } });
+    if (researchCode === 'HHH') {
+      const endpoint = new URL('/api/submissions', base).href;
+      assert.equal((await context.request.post(endpoint, {
+        headers: { origin: 'https://foreign.example.test' }, data: { submissionKey: key, answers },
+      })).status(), 403);
+      assert.equal((await context.request.post(endpoint, {
+        headers: { origin: base.origin }, data: { submissionKey: key, answers },
+      })).status(), 400);
+    }
+    const save = await context.request.post(new URL('/api/submissions', base).href, {
+      headers: { origin: base.origin },
+      data: { submissionKey: key, answers, consent: { accepted: true, version: 'local-test-1' } },
+    });
     assert.equal(save.status(), 200);
     await page.goto(new URL('/assessment/result', base).href);
     await page.getByRole('heading', { name: report.name, exact: true }).waitFor();
@@ -68,6 +80,16 @@ try {
   }
   const anonymous = await browser.newContext();
   assert.equal((await anonymous.request.get(new URL('/assessment/result', base).href)).status(), 404);
+  const { rows: [row] } = await pool.query('SELECT id FROM submissions WHERE submission_key = $1', [keys[0]]);
+  await anonymous.addCookies([{ name: 'ai_persona_result', value: row.id, url: base.origin }]);
+  assert.equal((await anonymous.request.get(new URL('/assessment/result', base).href)).status(), 404);
+  const exportUrl = new URL('/api/admin/export', base).href;
+  assert.equal((await anonymous.request.get(exportUrl)).status(), 401);
+  const exported = await anonymous.request.get(exportUrl, {
+    headers: { authorization: 'Bearer ' + process.env.AI_PERSONA_ADMIN_TOKEN },
+  });
+  assert.equal(exported.status(), 200);
+  assert.match(await exported.text(), /local-test-1/);
   await anonymous.close();
 } finally {
   await browser.close();

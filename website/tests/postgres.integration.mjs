@@ -18,7 +18,8 @@ function request(submissionKey, answers) {
   return new Request('http://localhost/api/submissions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ submissionKey, answers, personaCode: 'HHH', situationTotal: 5 }),
+    body: JSON.stringify({ submissionKey, answers, personaCode: 'HHH', situationTotal: 5, dataSource: 'research',
+      consent: { accepted: true, version: 'local-test-1' } }),
   });
 }
 
@@ -38,9 +39,19 @@ test('PostgreSQL persists, deduplicates, rolls back and exports synthetic submis
     await admin.query('CREATE SCHEMA ' + schema);
     created = true;
     await pool.query(await readFile(new URL('../db/001_submissions.sql', import.meta.url), 'utf8'));
-    const submit = (key, answers) => submitRequest(request(key, answers), (k, scored) => saveSubmission(pool, k, scored));
-    const key = randomUUID();
+    const legacyId = randomUUID();
     const original = fixture('HLL');
+    await pool.query(`INSERT INTO submissions (id, submission_key, answers, d1, d2, d3, sjt_scores, sjt_total,
+      persona_code, persona_name, questionnaire_version, scoring_version, data_source)
+      VALUES ($1, $2, $3, 4, 3, 3, '{"Q25":1,"Q26":0,"Q27":1,"Q28":0,"Q29":1}', 3,
+      'HLL', '灵感驱动者', 'V1.2', '1.0.0', 'local_test')`, [legacyId, randomUUID(), JSON.stringify(original)]);
+    const before = (await pool.query('SELECT * FROM submissions WHERE id = $1', [legacyId])).rows[0];
+    await pool.query(await readFile(new URL('../db/002_submission_consent.sql', import.meta.url), 'utf8'));
+    const after = (await pool.query('SELECT * FROM submissions WHERE id = $1', [legacyId])).rows[0];
+    assert.deepEqual(after, { ...before, consent_version: null, consent_at: null });
+    const submit = (key, answers) => submitRequest(request(key, answers), 'local-test-1',
+      (k, scored) => saveSubmission(pool, k, scored, 'local_test', 'local-test-1'));
+    const key = randomUUID();
     const [first, duplicate] = await Promise.all([submit(key, original), submit(key, original)]);
     assert.equal(first.status, 200);
     assert.deepEqual(duplicate, first);
@@ -54,9 +65,11 @@ test('PostgreSQL persists, deduplicates, rolls back and exports synthetic submis
     assert.equal(stored.questionnaire_version, 'V1.2');
     assert.equal(stored.scoring_version, '1.0.0');
     assert.equal(stored.data_source, 'local_test');
+    assert.equal(stored.consent_version, 'local-test-1');
+    assert.ok(stored.consent_at instanceof Date);
     const remaining = ['HHH', 'HHL', 'HLH', 'LHH', 'LHL', 'LLH', 'LLL'];
     for (const code of remaining) assert.equal((await submit(randomUUID(), fixture(code))).status, 200);
-    const { rows: codes } = await pool.query('SELECT persona_code FROM submissions');
+    const { rows: codes } = await pool.query('SELECT persona_code FROM submissions WHERE consent_version IS NOT NULL');
     assert.deepEqual(codes.map((row) => row.persona_code).sort(), [...remaining, 'HLL'].sort());
     assert.equal((await submit(randomUUID(), { ...original, Q01: null })).status, 400);
 
@@ -72,10 +85,10 @@ test('PostgreSQL persists, deduplicates, rolls back and exports synthetic submis
     for (const authorization of ['', 'Bearer wrong']) {
       const denied = await exportResponse(new Request(route, { headers: { authorization } }), token, () => {
         assert.fail('Unauthorized export must not access PostgreSQL');
-      });
+      }, 'local_test');
       assert.equal(denied.status, 401);
     }
-    const csv = await exportResponse(new Request(route, { headers: { authorization: 'Bearer ' + token } }), token, () => pool);
+    const csv = await exportResponse(new Request(route, { headers: { authorization: 'Bearer ' + token } }), token, () => pool, 'local_test');
     assert.equal(csv.status, 200);
     assert.match(csv.headers.get('content-type'), /text\/csv/);
     const bytes = Buffer.from(await csv.arrayBuffer());
@@ -83,7 +96,7 @@ test('PostgreSQL persists, deduplicates, rolls back and exports synthetic submis
     const [header, ...lines] = bytes.subarray(3).toString('utf8').trimEnd().split('\r\n');
     const columns = header.split(',');
     assert.deepEqual(columns.slice(1, 30), Object.keys(original));
-    assert.equal(lines.length, 8);
+    assert.equal(lines.length, 9);
     const row = lines.find((line) => line.startsWith('"' + first.id + '"')).split(',').map((field) => field.slice(1, -1));
     assert.deepEqual(row.slice(1, 30), Object.values(original).map(String));
     assert.equal(row[columns.indexOf('persona_name')], '灵感驱动者');
