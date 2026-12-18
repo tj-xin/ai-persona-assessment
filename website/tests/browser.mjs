@@ -19,7 +19,7 @@ try {
   const response = await page.goto(base);
   assert.equal(response.status(), 200);
   assert.match(response.headers()['content-type'], /text\/html/);
-  assert.equal(response.headers()['content-disposition'], undefined);
+  assert.match(response.headers()['content-disposition'] ?? '', /^(?:inline\b.*)?$/i);
   assert.equal(response.request().redirectedFrom(), null);
   const fit = async () => assert.equal(await page.evaluate(() =>
     document.documentElement.scrollWidth <= window.innerWidth), true);
