@@ -32,7 +32,6 @@ function side(score: number): Side {
   return score > 3 ? 'H' : 'L';
 }
 
-// Only server entry points may call this function. The answer key is private.
 export function scoreSubmission(input: unknown) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new InvalidAnswersError('答案必须按题号提交。');
@@ -80,4 +79,12 @@ export function scoreSubmission(input: unknown) {
     questionnaireVersion: bank.version,
     scoringVersion: SCORING_VERSION,
   };
+}
+
+export function scoreAssessment({ AC01, ...answers }: Record<string, unknown>) {
+  if (typeof AC01 !== 'number' || !Number.isInteger(AC01) || AC01 < 1 || AC01 > 5) {
+    throw new InvalidAnswersError('AC01 必须选择 1–5 的整数选项。');
+  }
+  const { dimensions, personaCode, situationTotal, situationScores } = scoreSubmission(answers);
+  return { dimensions, personaCode, situationTotal, situationScores, attentionPassed: AC01 === 3 };
 }

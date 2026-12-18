@@ -4,15 +4,23 @@ import { chromium } from 'playwright';
 const browser = await chromium.launch({ channel: 'msedge' });
 try {
   const page = await browser.newPage({
-    viewport: { width: 320, height: 740 },
-    isMobile: true,
+    viewport: { width: process.argv.includes('--desktop') ? 1280 : 320, height: 740 },
+    isMobile: !process.argv.includes('--desktop'),
     hasTouch: true,
     reducedMotion: 'reduce',
   });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   const base = process.argv[2] ?? 'http://127.0.0.1:3000';
-  await page.goto(base);
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (request.method() !== 'GET' || url.origin !== new URL(base).origin || url.pathname.startsWith('/api/')) errors.push(url.pathname);
+  });
+  const response = await page.goto(base);
+  assert.equal(response.status(), 200);
+  assert.match(response.headers()['content-type'], /text\/html/);
+  assert.equal(response.headers()['content-disposition'], undefined);
+  assert.equal(response.request().redirectedFrom(), null);
   const fit = async () => assert.equal(await page.evaluate(() =>
     document.documentElement.scrollWidth <= window.innerWidth), true);
   await fit();
@@ -32,57 +40,34 @@ try {
   assert.equal(await agree.isChecked(), true);
   await page.getByRole('radio', { name: '非常不同意', exact: true }).check();
   assert.equal(await agree.isChecked(), false);
-  for (let number = 1; number <= 29; number++) {
-    const id = 'Q' + String(number).padStart(2, '0');
-    await page.getByText(new RegExp('· ' + id + '$')).waitFor();
+  for (let number = 1; number <= 30; number++) {
+    await page.getByText('第 ' + number + ' / 30 题', { exact: true }).waitFor();
+    if (number === 17) await page.getByRole('heading', { name: '为了确认你正在认真阅读，请在本题中选择五点量表的中间选项。' }).waitFor();
     await fit();
     const radios = page.getByRole('radio');
     const values = await radios.evaluateAll((inputs) => inputs.map((input) => input.value));
-    assert.deepEqual(values, number <= 24 ? ['5', '4', '3', '2', '1'] : ['A', 'B', 'C', 'D']);
-    const advance = page.getByRole('button', { name: number === 29 ? '查看试答状态' : '下一题' });
+    assert.deepEqual(values, number <= 25 ? ['5', '4', '3', '2', '1'] : ['A', 'B', 'C', 'D']);
+    const advance = page.getByRole('button', { name: number === 30 ? '检查答卷' : '下一题' });
     if (number > 1) {
       assert.equal(await advance.isDisabled(), true);
-      await radios.first().check();
+      await radios.nth(number === 17 && !process.argv.includes('--attention-fail') ? 2 : 0).check();
     }
     await advance.click();
   }
-  await page.getByRole('heading', { name: '已完成 29 道题' }).waitFor();
+  await page.getByRole('heading', { name: '已完成 30 道题' }).waitFor();
   await page.getByRole('button', { name: '返回检查' }).click();
   assert.equal(await page.getByRole('radio').first().isChecked(), true);
-  await page.getByRole('button', { name: '查看试答状态' }).click();
-  const save = page.getByRole('button', { name: '提交模拟答卷' });
-  if (await save.count()) {
-    const keys = [];
-    await page.route('**/api/submissions', async (route) => {
-      const submitted = route.request().postDataJSON();
-      keys.push(submitted.submissionKey);
-      assert.equal(Object.keys(submitted.answers).length, 29);
-      await route.fulfill({ status: 503, json: { error: '答卷暂未确认保存。请保留当前页面并重试。' } });
-    });
-    for (let attempt = 0; attempt < 2; attempt++) {
-      await save.click();
-      await page.getByRole('alert').getByText(/暂未确认保存/).waitFor();
-      assert.match(page.url(), /\/assessment$/);
-    }
-    assert.equal(keys.length, 2);
-    assert.equal(keys[0], keys[1]);
-    if (process.argv.includes('--persist')) {
-      await page.unroute('**/api/submissions');
-      await save.click();
-      await page.getByText('本地模拟答卷已保存').waitFor();
-      await page.getByRole('heading', { name: '理性掌舵者' }).waitFor();
-      await page.getByRole('link', { name: '返回首页' }).click();
-    } else {
-      await page.getByRole('link', { name: 'AI Persona' }).click();
-    }
-  } else {
-    await page.getByRole('link', { name: '结束试答' }).click();
-  }
-  await page.getByRole('link', { name: '开启测评' }).waitFor();
-  await page.goto(base + '/assessment');
-  assert.equal(await start.isDisabled(), true);
+  await page.getByRole('button', { name: '检查答卷' }).click();
+  await page.getByRole('button', { name: '查看结果' }).click();
+  await page.getByRole('heading', { name: '理性掌舵者' }).waitFor();
+  await fit();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: '保存图片' }).click(),
+  ]);
+  assert.equal(await download.failure(), null);
   assert.deepEqual(errors, []);
-  console.log('Passed: 320px home, consent, keyboard, 29 questions, edit, review and exit.');
+  console.log('Passed 30 questions, report, PNG and request checks');
 } finally {
   await browser.close();
 }

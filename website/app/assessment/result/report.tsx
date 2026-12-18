@@ -1,28 +1,11 @@
-import { cookies } from 'next/headers';
-import { notFound } from 'next/navigation';
+import type { scoreAssessment } from '../../scoring';
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
-import { database } from '../../../server/database';
-import { collectionMode } from '../../../server/collection';
-import { readResultToken, resultKey } from '../../../server/result-token';
-import { resultCookie } from '../../../server/submissions';
 import { personaContent, type PersonaReport } from './persona-content';
 import { buildAxes } from './axes';
 import AxisList from './axis-list';
 import ShareCard from './share-card';
 import styles from './result.module.css';
-
-export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
-export const metadata = { title: '你的 AI Persona 报告' };
-
-function publicSiteUrl() {
-  const configured = process.env.AI_PERSONA_PUBLIC_URL;
-  if (!configured) return undefined;
-  const url = URL.parse(configured);
-  if (!url || url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) return undefined;
-  return url.href;
-}
 
 function Artwork({ visual }: { visual: PersonaReport['visual'] }) {
   const { sides, rotation, stretch } = visual;
@@ -52,18 +35,10 @@ function Chapter({ number, title, children }: { number: string; title: string; c
   );
 }
 
-export default async function ResultPage() {
-  const mode = collectionMode();
-  const token = (await cookies()).get(resultCookie)?.value;
-  if (!mode || !token) notFound();
-  const id = readResultToken(token, mode.source, resultKey(mode.source));
-  if (!id) notFound();
-  const { rows: [row] } = await database(mode.source).query<{ persona_code: string; d1: string; d2: string; d3: string }>(
-    'SELECT persona_code, d1, d2, d3 FROM submissions WHERE id = $1 AND data_source = $2', [id, mode.source],
-  );
-  if (!row || !Object.hasOwn(personaContent, row.persona_code)) notFound();
-  const report = personaContent[row.persona_code as keyof typeof personaContent];
-  const axes = buildAxes([Number(row.d1), Number(row.d2), Number(row.d3)]);
+export default function Report({ result }: { result: ReturnType<typeof scoreAssessment> }) {
+  const report = personaContent[result.personaCode];
+  const { d1, d2, d3 } = result.dimensions;
+  const axes = buildAxes([d1, d2, d3]);
   const palette = { '--report-accent': report.visual.accent, '--report-secondary': report.visual.secondary } as CSSProperties;
 
   return (
@@ -74,7 +49,6 @@ export default async function ResultPage() {
           <h1 id="persona-name">{report.name}</h1>
           <p className={styles.code}>{report.code}</p>
           <p className={styles.subtitle}>{report.subtitle}</p>
-          <p className={styles.status}>{mode.source === 'research' ? '答卷已保存' : '本地模拟答卷已保存'}</p>
         </div>
         <Artwork visual={report.visual} />
       </section>
@@ -90,7 +64,7 @@ export default async function ResultPage() {
         <blockquote>{report.quote}</blockquote>
       </section>
       <ShareCard name={report.name} code={report.code} subtitle={report.subtitle} quote={report.quote}
-        accent={report.visual.accent} secondary={report.visual.secondary} axes={axes} publicUrl={publicSiteUrl()} />
+        accent={report.visual.accent} secondary={report.visual.secondary} axes={axes} publicUrl={location.protocol === 'https:' ? location.origin : undefined} />
       <footer className={styles.footer}>
         <p>以上内容基于你的自我报告回答生成，用于了解 AI 使用倾向，不代表稳定人格、实际能力或职业适配结论。</p>
         <Link href="/">返回首页</Link>

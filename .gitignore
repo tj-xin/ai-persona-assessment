@@ -3,8 +3,8 @@
 # Research data
 # ==========================================
 
-data/*
-!data/.gitkeep
+/data/*
+!/data/.gitkeep
 
 # Local data files
 *.csv
@@ -81,4 +81,15 @@ desktop.ini
 !.vscode/extensions.json
 !.vscode/settings.json
 !.vscode/launch.json
-```
+
+/.website-archive/
+/website/out/
+*.dump
+*.backup
+*.token
+.npmrc
+.cloudbaserc*
+
+
+**/cloud-test-credentials.json
+*.credentials.json

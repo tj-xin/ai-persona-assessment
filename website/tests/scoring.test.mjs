@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { InvalidAnswersError, scoreSubmission } from '../server/scoring.ts';
+import { InvalidAnswersError, scoreAssessment, scoreSubmission } from '../app/scoring.ts';
 
 function fixture(dimensions = [3, 3, 3], situations = ['B', 'A', 'B', 'D', 'D']) {
   const scale = dimensions.flatMap((value) => Array(8).fill(value));
@@ -51,4 +51,14 @@ test('scores each SJT answer and leaves Persona independent of SJT', () => {
   assert.deepEqual([correct.situationTotal, mixed.situationTotal, wrong.situationTotal], [5, 3, 0]);
   assert.equal(correct.personaCode, mixed.personaCode);
   assert.equal(correct.personaCode, wrong.personaCode);
+});
+
+test('AC01 only affects the attention flag', () => {
+  for (const AC01 of [1, 2, 3, 4, 5]) {
+    const result = scoreAssessment({ ...fixture(), AC01 });
+    assert.equal(result.attentionPassed, AC01 === 3);
+    assert.equal(result.personaCode, 'LLL');
+    assert.deepEqual(result.dimensions, { d1: 3, d2: 3, d3: 3 });
+    assert.equal(result.situationTotal, 5);
+  }
 });

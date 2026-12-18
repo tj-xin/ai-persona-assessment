@@ -25,7 +25,6 @@
   margin-bottom: 1rem;
 }
 .subtitle { color: var(--text); font-size: clamp(1rem, 2vw, 1.26rem); }
-.status { font-size: .82rem; margin-bottom: 0; }
 .artwork {
   perspective: 680px;
   width: min(100%, 23rem);
