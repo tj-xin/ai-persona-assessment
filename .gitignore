@@ -93,3 +93,8 @@ desktop.ini
 
 **/cloud-test-credentials.json
 *.credentials.json
+
+# 临时工作区
+/workplace/
+# 参考文献
+/literature/
