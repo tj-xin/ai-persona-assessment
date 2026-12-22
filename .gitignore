@@ -1,19 +1,41 @@
-
 # ==========================================
-# Research data
+# Research Data
 # ==========================================
 
 /data/*
 !/data/.gitkeep
 
-# Local data files
+# Individual-level data files
 *.csv
+*.tsv
 *.xlsx
 *.xls
 *.sav
 *.dta
 *.parquet
 *.feather
+*.rds
+*.RData
+*.rda
+*.pkl
+*.pickle
+*.joblib
+*.sqlite
+*.sqlite3
+*.db
+
+# Nested data directories
+/analysis/**/data/
+/analysis/**/raw/
+/analysis/**/processed/
+
+# ==========================================
+# Literature and Temporary Workspace
+# ==========================================
+
+/literature/
+/workplace/
+/.website-archive/
 
 # ==========================================
 # Python
@@ -27,30 +49,34 @@ env/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.ipynb_checkpoints/
+.coverage
+htmlcov/
 
 # ==========================================
 # R / RStudio
 # ==========================================
 
 .Rhistory
-.RData
 .Ruserdata
 .Rproj.user/
+.Renviron
 
 # ==========================================
-# Website / Node.js
+# Website / Node.js / Vercel
 # ==========================================
 
 node_modules/
 .next/
 dist/
 build/
+out/
 coverage/
 .vercel/
 *.tsbuildinfo
 
 # ==========================================
-# Environment variables and secrets
+# Environment Variables and Secrets
 # ==========================================
 
 .env
@@ -59,9 +85,19 @@ coverage/
 
 *.pem
 *.key
+*.token
+*.credentials.json
+**/cloud-test-credentials.json
+.npmrc
+.cloudbaserc*
+
+# Database backups
+*.dump
+*.backup
+*.sql.gz
 
 # ==========================================
-# Logs and temporary files
+# Logs and Temporary Files
 # ==========================================
 
 *.log
@@ -69,32 +105,29 @@ coverage/
 *.temp
 *.swp
 *.swo
+~$*
+
+# ==========================================
+# Operating System
+# ==========================================
+
 .DS_Store
 Thumbs.db
 desktop.ini
 
 # ==========================================
-# Editor
+# Editors and IDEs
 # ==========================================
 
-.vscode/*
-!.vscode/extensions.json
-!.vscode/settings.json
-!.vscode/launch.json
+.vscode/
+.idea/
 
-/.website-archive/
-/website/out/
-*.dump
-*.backup
-*.token
-.npmrc
-.cloudbaserc*
+# ==========================================
+# Reviewed Aggregate Results
+# ==========================================
 
-
-**/cloud-test-credentials.json
-*.credentials.json
-
-# 临时工作区
-/workplace/
-# 参考文献
-/literature/
+# Add explicit exceptions here after reviewing
+# that the files contain no individual-level data.
+#
+# Example:
+# !/analysis/module/results/summary.csv
